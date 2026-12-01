@@ -38,6 +38,9 @@ class MdnsDiscoveryClient(
     @Volatile
     private var multicastLock: WifiManager.MulticastLock? = null
 
+    @Volatile
+    private var periodicThread: Thread? = null
+
     fun start() {
         if (!running.compareAndSet(false, true)) return
         Thread({
@@ -55,7 +58,11 @@ class MdnsDiscoveryClient(
                     return@Thread
                 }
 
-                // 2. Inicia JmDNS em paralelo para escutar anúncios espontâneos e remoções de serviço
+                // 2. Mantém varredura periódica QU unicast enquanto a tela estiver ativa para detectar
+                //    PCs/Macs abertos depois do app sem exigir clique manual em "Buscar LAN"
+                startPeriodicUnicastProbe()
+
+                // 3. Inicia JmDNS em paralelo para escutar anúncios espontâneos e remoções de serviço
                 val instance = if (bindAddress != null) {
                     JmDNS.create(bindAddress, "nyfusion-mobile")
                 } else {
@@ -103,6 +110,8 @@ class MdnsDiscoveryClient(
 
     fun stop() {
         if (!running.compareAndSet(true, false)) return
+        periodicThread?.interrupt()
+        periodicThread = null
         val instance = jmdns
         jmdns = null
         Thread({
@@ -169,6 +178,23 @@ class MdnsDiscoveryClient(
         emitSnapshot()
     }
 
+    private fun startPeriodicUnicastProbe() {
+        periodicThread?.interrupt()
+        val thread = Thread({
+            while (running.get() && !Thread.currentThread().isInterrupted) {
+                try {
+                    Thread.sleep(PERIODIC_PROBE_INTERVAL_MS)
+                } catch (_: InterruptedException) {
+                    break
+                }
+                if (!running.get()) break
+                runUnicastProbe(findLocalWifiIpv4Address())
+            }
+        }, "nyfm-mdns-periodic").apply { isDaemon = true }
+        periodicThread = thread
+        thread.start()
+    }
+
     private fun runUnicastProbe(bindAddress: InetAddress?) {
         try {
             val found = MdnsUnicastProbe.query(
@@ -231,21 +257,53 @@ class MdnsDiscoveryClient(
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun findLocalWifiIpv4Address(): InetAddress? {
+        // 1. Prioriza o IPv4 da interface Wi-Fi ativa informada pelo WifiManager
+        try {
+            val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            val ipInt = wifiManager?.connectionInfo?.ipAddress ?: 0
+            if (ipInt != 0) {
+                val bytes = byteArrayOf(
+                    (ipInt and 0xFF).toByte(),
+                    ((ipInt ushr 8) and 0xFF).toByte(),
+                    ((ipInt ushr 16) and 0xFF).toByte(),
+                    ((ipInt ushr 24) and 0xFF).toByte()
+                )
+                val addr = InetAddress.getByAddress(bytes)
+                if (addr is Inet4Address && !addr.isLoopbackAddress && LanAddressValidator.isAllowedAddress(addr)) {
+                    return addr
+                }
+            }
+        } catch (_: Throwable) {
+            // fallback para varredura de NetworkInterface
+        }
+
+        // 2. Fallback por NetworkInterface: prefere explicitamente wlan*/eth*/en* com multicast,
+        //    evitando interfaces celulares (rmnet/ccmni) e VPN (tun/ppp)
         return try {
             val interfaces = NetworkInterface.getNetworkInterfaces() ?: return null
+            var fallbackAddr: InetAddress? = null
             while (interfaces.hasMoreElements()) {
                 val nif = interfaces.nextElement()
                 if (!nif.isUp || nif.isLoopback || nif.isVirtual) continue
+                val name = nif.name.orEmpty().lowercase(Locale.ROOT)
+                if (name.startsWith("rmnet") || name.startsWith("ccmni") ||
+                    name.startsWith("tun") || name.startsWith("ppp") || name.startsWith("dummy")
+                ) {
+                    continue
+                }
+                val isPreferredLan = name.startsWith("wlan") || name.startsWith("eth") || name.startsWith("en")
                 val addrs = nif.inetAddresses
                 while (addrs.hasMoreElements()) {
                     val addr = addrs.nextElement()
                     if (addr is Inet4Address && !addr.isLoopbackAddress && LanAddressValidator.isAllowedAddress(addr)) {
-                        return addr
+                        if (isPreferredLan) return addr
+                        if (fallbackAddr == null) fallbackAddr = addr
                     }
                 }
             }
-            null
+            fallbackAddr
         } catch (_: Throwable) {
             null
         }
@@ -253,5 +311,6 @@ class MdnsDiscoveryClient(
 
     companion object {
         private const val TAG = "NyFusionMdns"
+        private const val PERIODIC_PROBE_INTERVAL_MS = 5_000L
     }
 }
