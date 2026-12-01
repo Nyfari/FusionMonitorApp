@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>NyFusion Mobile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700&family=Manrope:wght@500;600;700&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0B0E14; --surface:#131822; --elev:#1B2230; --line:#263042;
+  --text:#F3F6FC; --muted:#8E9BB0;
+  --cpu:#38BDF8; --gpu:#34D399; --ram:#A78BFA; --fps:#F59E0B; --warn:#F97316; --crit:#EF4444;
+  --num:'Oxanium','Segoe UI',Roboto,system-ui,sans-serif;
+  --txt:'Manrope','Segoe UI',Roboto,system-ui,sans-serif;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box;margin:0}
+body{height:100%;background:var(--bg);color:var(--text);font:600 14px/1.3 var(--txt);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{height:100%;display:flex;flex-direction:column;gap:10px;padding:10px 14px 14px;transition:transform 2s}
+.top{display:flex;align-items:center;gap:12px;height:40px;flex:none;position:relative}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--gpu);box-shadow:0 0 0 4px rgba(52,211,153,.16)}
+.top.off .dot{background:var(--crit);box-shadow:0 0 0 4px rgba(239,68,68,.18)}
+.pc{font:700 17px var(--num);letter-spacing:.04em}
+.sub{color:var(--muted);font-size:13px}
+.sp{flex:1}
+.chip{background:var(--elev);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:600 13px var(--num);min-height:32px}
+.chip.on{border-color:var(--fps);color:var(--fps)}
+.pop{position:absolute;right:0;top:46px;z-index:5;width:260px;background:var(--elev);border:1px solid var(--line);border-radius:14px;padding:12px;display:none}
+.pop.open{display:block}
+.pop h4{font:600 12px var(--txt);color:var(--muted);margin:2px 0 8px}
+.pop .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.banner{flex:none;display:none;align-items:center;gap:10px;background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.45);color:#FDBA74;border-radius:12px;padding:8px 12px}
+.banner.show{display:flex}.banner button{margin-left:auto;border:1px solid currentColor;border-radius:999px;padding:5px 12px}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;transition:opacity .6s}
+.grid.stale{opacity:.4}
+.card{--c:var(--cpu);min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.fps{--c:var(--fps)}.gpu{--c:var(--gpu)}.ram{--c:var(--ram)}
+.hd{display:flex;align-items:center;gap:8px;min-height:24px}
+.hd b{font:700 15px var(--num);letter-spacing:.03em;color:var(--c)}
+.hd span.m{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{margin-left:auto;flex:none;background:var(--elev);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--text)}
+.pill+.pill{margin-left:0}
+.big{font:700 clamp(44px,8.5vh,104px)/.95 var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.fps .big{font-size:clamp(64px,15vh,170px);color:var(--fps)}
+.big small{font:600 .26em var(--num);color:var(--muted);margin-left:.2em;letter-spacing:.04em}
+.main{display:flex;align-items:flex-end;gap:clamp(14px,3vw,40px);flex-wrap:wrap}
+.kv{display:flex;flex-direction:column;gap:2px}
+.kv b{font:600 clamp(20px,3.6vh,34px)/1 var(--num);font-variant-numeric:tabular-nums}
+.kv i{font-style:normal;color:var(--muted);font-size:12px}
+.hide{display:none!important}
+.bar{height:8px;border-radius:99px;background:var(--elev);overflow:hidden;flex:1;min-width:60px}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--c);transition:width .8s}
+.barrow{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.barrow span{font:600 13px var(--num);color:var(--text);white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stats .kv b{font-size:clamp(16px,2.6vh,24px)}
+.spark{flex:1;min-height:34px;width:100%;display:block}
+.spark path{vector-effect:non-scaling-stroke}
+.thr{display:flex;align-items:flex-end;gap:3px;height:34px;flex:none}
+.thr i{flex:1;background:var(--cpu);border-radius:2px;min-height:3px;opacity:.85;transition:height .8s}
+.empty{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.empty b{font:600 clamp(20px,4vh,34px) var(--num)}.empty span{color:var(--muted)}
+.hot{color:var(--warn)!important}.crit{color:var(--crit)!important}
+@media (max-height:640px){.gpu .spark,.cpu .thr{display:none}}
+@media (orientation:landscape){
+  .grid{grid-template-columns:1.25fr 1fr;grid-template-rows:repeat(3,1fr)}
+  .grid>.fps{grid-row:1/4}
+  .grid>.fps .big{font-size:clamp(90px,28vh,320px)}
+  .grid>.fps .kv b{font-size:clamp(28px,6vh,60px)}
+  .grid:not(.nogame)>.card:not(.fps) .big{font-size:clamp(40px,7vh,84px)}
+  .grid:not(.nogame)>.card:not(.fps) .spark{display:none}
+  .grid.nogame{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr}
+  .grid.nogame>.fps{display:none}
+  .grid.nogame .big{font-size:clamp(64px,13vh,150px)}
+  .grid.nogame .spark{min-height:120px}
+}
+#amb{position:fixed;inset:0;z-index:20;background:#000;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 1.2s}
+#amb.on{opacity:1;visibility:visible}
+#ambIn{text-align:center;transition:transform 2s}
+#clock{font:600 clamp(90px,30vh,320px)/1 var(--num);font-variant-numeric:tabular-nums;color:#4A566B;letter-spacing:.02em}
+#ambM{display:flex;gap:clamp(20px,5vw,72px);justify-content:center;margin-top:3vh;font:600 clamp(16px,3vh,28px) var(--num);color:#5B6B85}
+#ambM b{font-weight:700}
+#ambM span:nth-child(1) b{color:#24739A}#ambM span:nth-child(2) b{color:#22825F}#ambM span:nth-child(3) b{color:#6B58B0}
+@media (orientation:portrait){
+  body{overflow:auto}#app{height:100%;min-height:720px}
+  .grid{grid-template-columns:1fr;grid-template-rows:1.4fr 1.15fr 1fr .8fr}
+  .fps .big{font-size:clamp(88px,15vh,230px)}
+  .big{font-size:clamp(40px,6.5vh,84px)}
+  .kv b{font-size:clamp(18px,3vh,32px)}
+  .fps .kv b{font-size:clamp(26px,4.4vh,48px)}
+  .grid.nogame{grid-template-rows:repeat(3,1fr)}
+  .grid.nogame>.fps{display:none}
+  .grid.nogame .big{font-size:clamp(56px,9vh,120px)}
+  .grid.nogame .spark{min-height:64px}
+  .top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:4}
+}
+@media (orientation:portrait) and (max-width:480px){
+  .main{gap:14px}.stats .kv b{font-size:16px}.pill{padding:2px 8px}#pm{display:none}
+  .sub{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top" id="top">
+    <span class="dot"></span>
+    <div><div class="pc">DRAGON</div></div>
+    <span class="sub" id="conn">Online · 4 ms</span>
+    <span class="sp"></span>
+    <button class="chip" id="ivChip">1,0 s ▾</button>
+    <button class="chip" id="cfg" aria-label="Ajustes">⚙</button>
+    <div class="pop" id="pop">
+      <h4>Taxa de atualização</h4>
+      <div class="row" id="ivs"></div>
+      <h4>Simular estado</h4>
+      <div class="row" id="sims"></div>
+    </div>
+  </div>
+  <div class="banner" id="banner"><span id="bt">Reconectando ao PC…</span><button id="retry">Tentar agora</button></div>
+
+  <main class="grid" id="grid">
+    <section class="card fps" id="cFps">
+      <div class="hd"><b>FRAME</b><span class="m" id="game">Cyberpunk2077.exe</span><span class="pill" id="api">Direct3D 12</span><span class="pill" id="pm">Independent Flip</span></div>
+      <div class="main" id="fpsMain">
+        <div class="big"><span id="fps">75</span><small>FPS</small></div>
+        <div class="kv"><b id="low">69</b><i>1% low</i></div>
+        <div class="kv"><b id="ft">13,3 ms</b><i>frametime</i></div>
+      </div>
+      <svg class="spark" id="sFps" viewBox="0 0 120 40" preserveAspectRatio="none"></svg>
+      <div class="empty hide" id="fpsEmpty"><b>Nenhum jogo em execução</b><span>Captura de FPS parada (sem jogo detectado)</span></div>
+    </section>
+
+    <section class="card gpu" id="cGpu">
+      <div class="hd"><b>GPU</b><span class="m">AMD Radeon RX 6750 XT</span><span class="pill">AMD</span></div>
+      <div class="main">
+        <div class="big"><span id="gu">64</span><small>%</small></div>
+        <div class="kv"><b id="gt">58°C</b><i>temperatura</i></div>
+        <div class="kv"><b id="gh">66°C</b><i>hotspot</i></div>
+      </div>
+      <div class="stats">
+        <div class="kv"><b id="gc">2410</b><i>MHz</i></div>
+        <div class="kv"><b id="gp">145 W</b><i>potência</i></div>
+        <div class="kv"><b id="gf">0 RPM</b><i id="gfl">ventoinha</i></div>
+        <div class="kv"><b id="gv">1085</b><i>mV</i></div>
+      </div>
+      <div class="barrow">VRAM<div class="bar"><i id="vb" style="width:40%"></i></div><span id="vt">4,8 / 12,0 GiB</span></div>
+      <svg class="spark" id="sGpu" viewBox="0 0 120 40" preserveAspectRatio="none"></svg>
+    </section>
+
+    <section class="card cpu" id="cCpu">
+      <div class="hd"><b>CPU</b><span class="m">Xeon E5-2690 v3</span><span class="pill">12C / 24T</span></div>
+      <div class="main">
+        <div class="big"><span id="cu">28</span><small>%</small></div>
+        <div class="kv"><b id="cf">2,64 GHz</b><i>clock médio</i></div>
+        <div class="kv" id="kT"><b id="ct">54°C</b><i>temperatura</i></div>
+        <div class="kv" id="kP"><b id="cp">62 W</b><i>potência</i></div>
+      </div>
+      <svg class="spark" id="sCpu" viewBox="0 0 120 40" preserveAspectRatio="none"></svg>
+      <div class="thr" id="thr"></div>
+    </section>
+
+    <section class="card ram" id="cRam">
+      <div class="hd"><b>MEMÓRIA RAM</b><span class="m">DDR4</span></div>
+      <div class="main">
+        <div class="big"><span id="ru">40,2</span><small>%</small></div>
+        <div class="kv"><b id="rs">12,8 GiB</b><i>em uso</i></div>
+        <div class="kv"><b id="rl">19,0 GiB</b><i>livre</i></div>
+      </div>
+      <div class="barrow"><div class="bar"><i id="rb" style="width:40%"></i></div><span id="rt">12,8 / 31,8 GiB</span></div>
+      <svg class="spark" id="sRam" viewBox="0 0 120 40" preserveAspectRatio="none"></svg>
+    </section>
+  </main>
+</div>
+
+<div id="amb" aria-hidden="true"><div id="ambIn"><div id="clock">00:00</div><div id="ambM"><span>CPU <b id="a1"></b></span><span>GPU <b id="a2"></b></span><span>RAM <b id="a3"></b></span></div></div></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var N=60, mode='game', iv=1000, stale=0, timer;
+  var H={fps:[],gpu:[],cpu:[],ram:[]};
+  var S={fps:75,gu:64,gt:58,cu:28,cf:2.64,ru:40.2,thr:[]};
+  for(var i=0;i<24;i++)S.thr.push(20+Math.random()*30);
+  var thr=$('thr');for(i=0;i<24;i++)thr.appendChild(document.createElement('i'));
+
+  function walk(v,t,s,a,b){v+=(t-v)*.12+(Math.random()-.5)*s;return Math.max(a,Math.min(b,v))}
+  function f(n,d){return n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})}
+  function push(a,v){a.push(v);if(a.length>N)a.shift()}
+  function spark(id,arr,col,lo,hi){
+    var el=$(id);if(arr.length<2){el.innerHTML='';return}
+    var p=arr.map(function(v,i){return (i/(N-1)*120).toFixed(1)+' '+(38-(v-lo)/(hi-lo)*34).toFixed(1)});
+    var line='M'+p.join(' L');
+    var area=line+' L'+(arr.length-1)/(N-1)*120+' 40 L0 40Z';
+    el.innerHTML='<path d="'+area+'" fill="'+col+'" fill-opacity=".12"/><path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/>';
+  }
+  function tempCls(el,t){el.className=t>=85?'crit':t>=75?'hot':''}
+
+  function tick(){
+    if(mode==='stale'){
+      stale=Math.max(0,stale-1);$('bt').textContent='Reconectando ao PC em '+stale+' s…';
+      if(stale===0){setMode('game')}return;
+    }
+    S.fps=walk(S.fps,76,5,48,120);S.gu=walk(S.gu,66,6,20,99);S.gt=walk(S.gt,S.gu*.9+2,1.2,38,92);
+    S.cu=walk(S.cu,30,7,6,95);S.cf=walk(S.cf,2.7,.15,1.2,3.2);S.ru=walk(S.ru,40.2,.2,30,60);
+    S.thr=S.thr.map(function(v){return walk(v,S.cu,22,2,100)});
+    var gaming=mode!=='nogame';
+    var fps=S.fps,low=fps*.92,ft=1000/fps;
+    $('fps').textContent=Math.round(fps);$('low').textContent=Math.round(low);$('ft').textContent=f(ft,1)+' ms';
+    var gt=Math.round(S.gt);
+    $('gu').textContent=Math.round(S.gu);$('gt').textContent=gt+'°C';$('gh').textContent=(gt+8)+'°C';
+    tempCls($('gt'),gt);tempCls($('gh'),gt+8);
+    $('gc').textContent=Math.round(1400+S.gu*14);$('gp').textContent=Math.round(40+S.gu*1.6)+' W';
+    var rpm=gt<60?0:Math.round(900+(gt-60)*38);
+    $('gf').textContent=rpm+' RPM';$('gfl').textContent=rpm===0?'Zero-RPM':'ventoinha';
+    $('gv').textContent=Math.round(1000+S.gu*1.2);
+    var v=4.8+(S.gu-64)*.02;$('vb').style.width=(v/12*100)+'%';$('vt').textContent=f(v,1)+' / 12,0 GiB · '+Math.round(v/12*100)+'%';
+    $('cu').textContent=Math.round(S.cu);$('cf').textContent=f(S.cf,2)+' GHz';
+    var ct=Math.round(38+S.cu*.5);$('ct').textContent=ct+'°C';tempCls($('ct'),ct);$('cp').textContent=Math.round(30+S.cu*1.1)+' W';
+    Array.prototype.forEach.call(thr.children,function(e,i){e.style.height=Math.max(8,S.thr[i])+'%'});
+    var used=31.8*S.ru/100;
+    $('ru').textContent=f(S.ru,1);$('rs').textContent=f(used,1)+' GiB';$('rl').textContent=f(31.8-used,1)+' GiB';
+    $('rb').style.width=S.ru+'%';$('rt').textContent=f(used,1)+' / 31,8 GiB';
+    if(gaming)push(H.fps,fps);push(H.gpu,S.gu);push(H.cpu,S.cu);push(H.ram,S.ru);
+    spark('sFps',H.fps,'#F59E0B',20,130);spark('sGpu',H.gpu,'#34D399',0,100);spark('sCpu',H.cpu,'#38BDF8',0,100);spark('sRam',H.ram,'#A78BFA',20,70);
+    $('a1').textContent=Math.round(S.cu)+'%';$('a2').textContent=Math.round(S.gu)+'% · '+gt+'°C';$('a3').textContent=Math.round(S.ru)+'%';
+  }
+
+  function setMode(m){
+    mode=m;
+    var ng=m==='nogame',st=m==='stale',ns=m==='nosensor';
+    ['fpsMain','sFps'].forEach(function(i){$(i).classList.toggle('hide',ng)});
+    $('fpsEmpty').classList.toggle('hide',!ng);
+    ['api','pm'].forEach(function(i){$(i).classList.toggle('hide',ng)});
+    $('game').textContent=ng?'Aguardando jogo':'Cyberpunk2077.exe';
+    $('kT').classList.toggle('hide',ns);$('kP').classList.toggle('hide',ns);
+    $('grid').classList.toggle('stale',st);$('banner').classList.toggle('show',st);
+    $('top').classList.toggle('off',st);
+    $('conn').textContent=st?'Sem resposta':ng?'Online · 4 ms · Captura de FPS parada (sem jogo detectado)':'Online · 4 ms';
+    $('grid').classList.toggle('nogame',ng);since=ng?Date.now():0;if(!ng&&ambOn)amb(false);
+    if(st)stale=4;
+    Array.prototype.forEach.call($('sims').children,function(b){b.classList.toggle('on',b.dataset.m===m)});
+    if(ng)H.fps=[];
+  }
+  function setIv(ms){
+    iv=ms;$('ivChip').textContent=f(ms/1000,ms===750?2:1)+' s ▾';
+    Array.prototype.forEach.call($('ivs').children,function(b){b.classList.toggle('on',+b.dataset.v===ms)});
+    clearInterval(timer);timer=setInterval(tick,ms);
+  }
+  [500,750,1000,1500,2000].forEach(function(ms){
+    var b=document.createElement('button');b.className='chip';b.dataset.v=ms;b.textContent=f(ms/1000,ms===750?2:1)+' s';
+    b.onclick=function(){setIv(ms)};$('ivs').appendChild(b);
+  });
+  [['game','Jogo ativo'],['nogame','Sem jogo'],['stale','Reconectando'],['nosensor','CPU sem sensor'],['ambient','Modo ambiente']].forEach(function(x){
+    var b=document.createElement('button');b.className='chip';b.dataset.m=x[0];b.textContent=x[1];
+    b.onclick=function(){x[0]==='ambient'?amb(true):setMode(x[0])};$('sims').appendChild(b);
+  });
+  $('cfg').onclick=$('ivChip').onclick=function(){$('pop').classList.toggle('open')};
+  $('retry').onclick=function(){setMode('game')};
+  for(i=0;i<N;i++){S.fps=walk(S.fps,76,5,48,120);push(H.fps,S.fps);push(H.gpu,walk(S.gu,66,8,20,99));push(H.cpu,walk(S.cu,30,9,6,95));push(H.ram,walk(S.ru,40.2,.3,30,60))}
+  var A=$('amb'),ambOn=false,since=0,IDLE=120000;
+  function amb(on){ambOn=on;A.classList.toggle('on',on);$('pop').classList.remove('open');if(on)clk()}
+  function clk(){var d=new Date();$('clock').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+  A.onclick=function(){amb(false);since=Date.now()};
+  setInterval(function(){if(ambOn)clk();else if(mode==='nogame'&&since&&Date.now()-since>IDLE)amb(true)},1000);
+  setMode('game');setIv(1000);tick();
+  // desloca o layout 2px a cada minuto para poupar o painel (burn-in) em uso 24 h
+  var k=0;setInterval(function(){k++;var t='translate('+(k%3-1)*2+'px,'+((k>>1)%3-1)*2+'px)';$('app').style.transform=t;$('ambIn').style.transform=t},60000);
+})();
+</script>
+</body>
+</html>
