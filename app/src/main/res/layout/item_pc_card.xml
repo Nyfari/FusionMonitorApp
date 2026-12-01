@@ -8,9 +8,8 @@
     <View
         android:id="@+id/itemAccent"
         android:layout_width="3dp"
-        android:layout_height="match_parent"
-        android:layout_marginTop="14dp"
-        android:layout_marginBottom="14dp"
+        android:layout_height="38dp"
+        android:layout_gravity="center_vertical"
         android:background="@drawable/bg_accent_gpu" />
 
     <LinearLayout
