@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Protocolo NyFusion Mobile v1 opera sobre ws:// exclusivamente em rede local (LAN).
+    Android 9+ bloqueia tráfego em claro por padrão e não aceita faixas CIDR em domain-config,
+    portanto a restrição a endereços privados/LAN é garantida na camada de transporte do app.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

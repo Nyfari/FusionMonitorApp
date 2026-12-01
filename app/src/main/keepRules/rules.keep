@@ -1,0 +1,12 @@
+# Regras R8/ProGuard para NyFusion Mobile (preserva OkHttp 3.12, Okio, mDNS e ZXing em Release)
+
+-dontwarn org.slf4j.**
+-dontwarn javax.jmdns.**
+-dontwarn okio.**
+-dontwarn javax.annotation.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+
+-keep class javax.jmdns.** { *; }
+-keep class com.google.zxing.** { *; }
