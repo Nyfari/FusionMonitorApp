@@ -1,0 +1,44 @@
+name: Release verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-release-verify-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  unsigned-release-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36.1"
+      - name: Compile unsigned release and list dependencies
+        run: |
+          test -f LICENSE
+          bash ./gradlew --no-daemon assembleRelease
+          bash ./gradlew --no-daemon :app:dependencies --configuration releaseRuntimeClasspath
+      - name: Checksum verification output
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          test "${#apks[@]}" -gt 0
+          {
+            echo "### Verification build (not a published or production-signed APK)"
+            echo "Revision: $GITHUB_SHA"
+            echo '~~~text'
+            sha256sum "${apks[@]}"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
