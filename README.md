@@ -1,5 +1,13 @@
 # NyFusion Mobile (`FusionMonitorApp`)
 
+[![CI](https://github.com/marcos-henrique-tech/FusionMonitorApp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marcos-henrique-tech/FusionMonitorApp/actions/workflows/ci.yml) [![CodeQL](https://github.com/marcos-henrique-tech/FusionMonitorApp/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/marcos-henrique-tech/FusionMonitorApp/actions/workflows/codeql.yml) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE) [![Status: Alpha](https://img.shields.io/badge/status-alpha-orange)](https://github.com/marcos-henrique-tech/FusionMonitorApp/releases)
+
+**Transforme um celular ou tablet Android em um painel de telemetria de hardware do seu PC.**
+
+[NyFusion Monitor (Desktop)](https://github.com/marcos-henrique-tech/fusion-monitor-cpp) · [Releases Alpha](https://github.com/marcos-henrique-tech/FusionMonitorApp/releases) · [Reportar problema](https://github.com/marcos-henrique-tech/FusionMonitorApp/issues/new/choose) · [Contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md)
+
+> **Pré-lançamento para testes:** requer o desktop NyFusion e uma rede local confiável. O APK da release Alpha é identificado como não assinado e não deve ser apresentado como pronto para instalação; para testar, compile o projeto e use o APK Debug. Consulte a [revisão de distribuição](docs/release-compliance.md).
+
 Aplicativo Android nativo para monitoramento em tempo real de telemetria de hardware e desempenho de jogos (**CPU, GPU, RAM, FPS e Frametime**) de computadores que executam o **NyFusion Monitor** (desktop), comunicando-se exclusivamente via rede local (**LAN / Wi-Fi**).
 
 Projetado sob o conceito *Dark Hardware Telemetry*, o app funciona tanto em **smartphones modernos (até Android 16 / API 36)** quanto no **reaproveitamento de celulares e tablets antigos (desde Android 4.2 Jelly Bean / API 17)** como painel dedicado de mesa 24/7.
@@ -157,7 +165,7 @@ Na raiz do repositório:
 
 ## Como Parear e Usar
 
-1. No computador (Windows/Linux), abra o **NyFusion Monitor** e clique em **MOBILE → Conectar celular…** (a janela de pareamento permanece aberta por 5 minutos).
+1. No computador (Windows x64 ou macOS Intel), abra o **NyFusion Monitor** e clique em **MOBILE → Conectar celular…** (a janela de pareamento permanece aberta por 5 minutos).
 2. Conecte o celular ou tablet à **mesma rede Wi-Fi/LAN** do computador.
 3. Abra o **NyFusion Mobile** e escolha um dos métodos:
    - **Escanear QR Code:** aponte a câmera para o QR exibido no PC.
@@ -169,6 +177,7 @@ Na raiz do repositório:
 
 ## Segurança e Privacidade
 
+- **Transporte LAN:** o protocolo usa WebSocket sem TLS (ws://). O pareamento não cifra o tráfego. Use somente redes locais confiáveis; não encaminhe a porta para a internet.
 - **Estritamente local (LAN):** o app não usa nuvem, relay ou telemetria externa. `LanAddressValidator` bloqueia qualquer host/IP fora das faixas privadas e link-local (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `127.0.0.0/8`, `::1`, `fe80::/10`, `fc00::/7`, `localhost`, `*.local`), tanto na validação da entrada quanto no resolver DNS customizado do OkHttp, com `Proxy.NO_PROXY`.
 - **Proteção de credenciais em repouso:** tokens são criptografados via `AndroidKeyStore` (AES-256-GCM na API 23+, AES-256-CBC embrulhado por RSA-2048 nas APIs 18–22, e sandbox `MODE_PRIVATE` na API 17).
 - **Sem backup de tokens:** `android:allowBackup="false"`, [`backup_rules.xml`](app/src/main/res/xml/backup_rules.xml) e [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml) impedem exportação de credenciais para nuvem ou transferência entre aparelhos.
