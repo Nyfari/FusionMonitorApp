@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Desktop project
+    url: https://github.com/marcos-henrique-tech/fusion-monitor-cpp
+    about: Report issues in the corresponding component.
+  - name: Security vulnerability reporting
+    url: https://github.com/marcos-henrique-tech/FusionMonitorApp/security/policy
+    about: Read the private reporting instructions. Do not open a public vulnerability issue.
