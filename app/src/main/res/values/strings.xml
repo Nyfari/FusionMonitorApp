@@ -1,3 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NyFusion Mobile</string>
+
+    <!-- Tela Multi-PC: textos fixos da interface -->
+    <string name="multi_pc_title">Meus PCs</string>
+    <string name="multi_pc_count_online_only">%1$d online</string>
+    <string name="multi_pc_count_online_offline">%1$d online · %2$d offline</string>
+    <string name="multi_pc_count_offline_only">%1$d offline</string>
+    <string name="multi_pc_count_empty">Nenhum PC pareado</string>
+    <string name="multi_pc_chip_single">▦ 1 PC</string>
+    <string name="multi_pc_chip_plural">▦ %1$d PCs</string>
+
+    <string name="multi_pc_status_no_game">Sem jogo</string>
+    <string name="multi_pc_status_reconnecting">Reconectando…</string>
+    <string name="multi_pc_status_offline">Offline</string>
+    <string name="multi_pc_status_offline_mins">Offline · há %1$d min</string>
+    <string name="multi_pc_status_offline_hours">Offline · há %1$d h</string>
+
+    <string name="multi_pc_label_fps">FPS</string>
+    <string name="multi_pc_label_low_1pct">1% low</string>
+    <string name="multi_pc_label_frametime">frametime</string>
+    <string name="multi_pc_label_gpu">GPU</string>
+    <string name="multi_pc_label_cpu">CPU</string>
+    <string name="multi_pc_label_ram">RAM</string>
+    <string name="multi_pc_value_dash">—</string>
+    <string name="multi_pc_unit_ms">%1$s ms</string>
+
+    <string name="multi_pc_empty_message">Nenhum computador pareado. Volte à lista de PCs para adicionar via QR Code ou PIN.</string>
+    <string name="multi_pc_btn_back_to_list">Abrir lista de PCs</string>
+
+    <!-- Navegação, ajustes e tela padrão ao abrir -->
+    <string name="multi_pc_open_action">Monitorar vários PCs</string>
+    <string name="multi_pc_open_action_sub">%1$d PCs pareados · ver até 3 ao mesmo tempo</string>
+    <string name="multi_pc_switch_chip">▦ Multi-PC</string>
+
+    <string name="multi_pc_settings_title">Ajustes do Monitor</string>
+    <string name="multi_pc_settings_slots">COMPUTADORES NA TELA</string>
+    <string name="multi_pc_settings_interval">TAXA DE ATUALIZAÇÃO</string>
+    <string name="multi_pc_settings_default_start">TELA PADRÃO AO ABRIR O APP</string>
+    <string name="multi_pc_start_list">Lista de PCs</string>
+    <string name="multi_pc_start_single">1 PC</string>
+    <string name="multi_pc_start_multi">Multi-PC</string>
+    <string name="multi_pc_settings_select_pcs">Escolher PCs exibidos</string>
+    <string name="multi_pc_settings_select_pcs_title">Escolher até 3 PCs</string>
+    <string name="multi_pc_settings_select_pcs_auto">Automático (online)</string>
+    <string name="multi_pc_settings_select_pcs_save">Aplicar</string>
+    <string name="multi_pc_settings_select_pcs_limit">Escolha no máximo 3 computadores.</string>
+    <string name="multi_pc_settings_open_list">Lista de PCs</string>
+    <string name="multi_pc_settings_cancel">Cancelar</string>
+
+    <string name="multi_pc_card_detail_open_single">Abrir painel detalhado</string>
+    <string name="multi_pc_card_detail_reconnect">Reconectar agora</string>
+    <string name="multi_pc_card_detail_close">Fechar</string>
+    <string name="multi_pc_card_detail_address">Endereço: %1$s:%2$d</string>
+    <string name="multi_pc_card_detail_ram">RAM total: %1$s</string>
+    <string name="multi_pc_card_detail_vram">VRAM total: %1$s</string>
+    <string name="multi_pc_card_detail_cpu_cores">%1$d núcleos / %2$d threads</string>
+
+    <string name="multi_pc_cd_settings">Ajustes</string>
+    <string name="multi_pc_cd_slot_toggle">Alternar quantidade de computadores na tela</string>
+
+    <!-- Modo Relógio / Ambiente no Multi-PC -->
+    <string name="multi_pc_ambient_hint">Toque para voltar ao painel</string>
+    <string name="multi_pc_settings_display_section">EXIBIÇÃO (PAINEL 24/7)</string>
+    <string name="multi_pc_settings_ambient_auto">Modo Relógio após 2 min sem jogo</string>
+    <string name="multi_pc_settings_burn_in">Proteção contra burn-in (±2px/min)</string>
+    <string name="multi_pc_settings_enter_ambient">Ativar Modo Relógio agora</string>
 </resources>

@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cardRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/multi_card_pad_h"
+    android:paddingTop="@dimen/multi_card_pad_v"
+    android:paddingRight="@dimen/multi_card_pad_h"
+    android:paddingBottom="@dimen/multi_card_pad_v">
+
+    <!-- Cabeçalho do PC: selo (1,2,3), nome + hardware, status à direita e bolinha -->
+    <LinearLayout
+        android:id="@+id/cardHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvBadgeIndex"
+            android:layout_width="@dimen/multi_badge_size"
+            android:layout_height="@dimen/multi_badge_size"
+            android:background="@drawable/bg_badge_index"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:textColor="@color/ny_text"
+            android:textSize="@dimen/multi_badge_text"
+            android:textStyle="bold"
+            tools:text="1" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginLeft="10dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginRight="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvPcName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/ny_text"
+                android:textSize="@dimen/multi_pc_name_text"
+                android:textStyle="bold"
+                tools:text="PC-01" />
+
+            <TextView
+                android:id="@+id/tvPcHardware"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/ny_muted"
+                android:textSize="@dimen/multi_hw_text"
+                android:visibility="gone"
+                tools:text="GPU · CPU"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvPcStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_marginRight="8dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="128dp"
+            android:textColor="@color/ny_muted"
+            android:textSize="@dimen/multi_status_text"
+            tools:text="Sem jogo" />
+
+        <View
+            android:id="@+id/viewStatusDot"
+            android:layout_width="9dp"
+            android:layout_height="9dp"
+            android:background="@drawable/bg_dot_offline" />
+    </LinearLayout>
+
+    <!-- Corpo em Paisagem: bloco FPS em cima + divisória + barras GPU/CPU/RAM embaixo -->
+    <LinearLayout
+        android:id="@+id/cardBody"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/multi_card_gap"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- Bloco FPS + gráfico de frametime (visível apenas quando há jogo) -->
+        <LinearLayout
+            android:id="@+id/blockFps"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1.05"
+            android:orientation="vertical"
+            android:paddingBottom="8dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:id="@+id/fpsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvFpsValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:textColor="@color/ny_fps"
+                        android:textSize="@dimen/multi_fps_big_text"
+                        android:textStyle="bold"
+                        tools:text="75" />
+
+                    <TextView
+                        android:id="@+id/tvFpsUnit"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginLeft="3dp"
+                        android:layout_marginBottom="4dp"
+                        android:text="@string/multi_pc_label_fps"
+                        android:textColor="@color/ny_muted"
+                        android:textSize="@dimen/multi_fps_unit_text"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/boxFpsLow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginLeft="14dp"
+                    android:layout_marginBottom="3dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvFpsLow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:textColor="@color/ny_text"
+                        android:textSize="@dimen/multi_fps_sub_value_text"
+                        android:textStyle="bold"
+                        tools:text="69" />
+
+                    <TextView
+                        android:id="@+id/tvFpsLowLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/multi_pc_label_low_1pct"
+                        android:textColor="@color/ny_muted"
+                        android:textSize="@dimen/multi_fps_sub_label_text" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/boxFrameTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginLeft="14dp"
+                    android:layout_marginBottom="3dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvFrameTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:textColor="@color/ny_text"
+                        android:textSize="@dimen/multi_fps_sub_value_text"
+                        android:textStyle="bold"
+                        tools:text="13,3 ms" />
+
+                    <TextView
+                        android:id="@+id/tvFrameTimeLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/multi_pc_label_frametime"
+                        android:textColor="@color/ny_muted"
+                        android:textSize="@dimen/multi_fps_sub_label_text" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <br.com.nyfari.fusionmonitorapp.ui.dashboard.SparklineView
+                android:id="@+id/sparkFrametime"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="6dp"
+                android:layout_weight="1"
+                android:minHeight="24dp" />
+        </LinearLayout>
+
+        <!-- Divisória horizontal entre FPS e barras de hardware em paisagem -->
+        <View
+            android:id="@+id/fpsDivider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="8dp"
+            android:background="@color/ny_line"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <!-- Bloco GPU / CPU / RAM: 3 linhas de peso igual garantindo RAM sempre visível -->
+        <LinearLayout
+            android:id="@+id/blockMetrics"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- GPU -->
+            <LinearLayout
+                android:id="@+id/metricGpu"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvGpuLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/multi_pc_label_gpu"
+                        android:textColor="@color/ny_gpu"
+                        android:textSize="@dimen/multi_metric_label_text"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/tvGpuTemp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_marginRight="6dp"
+                        android:textColor="@color/ny_muted"
+                        android:textSize="@dimen/multi_metric_temp_text"
+                        android:visibility="gone"
+                        tools:text="58°C"
+                        tools:visibility="visible" />
+
+                    <TextView
+                        android:id="@+id/tvGpuUsage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:includeFontPadding="false"
+                        android:minWidth="@dimen/multi_metric_value_min_width"
+                        android:text="@string/multi_pc_value_dash"
+                        android:textColor="@color/ny_text"
+                        android:textSize="@dimen/multi_metric_value_text"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <br.com.nyfari.fusionmonitorapp.ui.dashboard.RoundedProgressBarView
+                    android:id="@+id/barGpu"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/multi_bar_height_game" />
+            </LinearLayout>
+
+            <!-- CPU -->
+            <LinearLayout
+                android:id="@+id/metricCpu"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvCpuLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/multi_pc_label_cpu"
+                        android:textColor="@color/ny_cpu"
+                        android:textSize="@dimen/multi_metric_label_text"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/tvCpuTemp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_marginRight="6dp"
+                        android:textColor="@color/ny_muted"
+                        android:textSize="@dimen/multi_metric_temp_text"
+                        android:visibility="gone"
+                        tools:text="54°C"
+                        tools:visibility="visible" />
+
+                    <TextView
+                        android:id="@+id/tvCpuUsage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:includeFontPadding="false"
+                        android:minWidth="@dimen/multi_metric_value_min_width"
+                        android:text="@string/multi_pc_value_dash"
+                        android:textColor="@color/ny_text"
+                        android:textSize="@dimen/multi_metric_value_text"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <br.com.nyfari.fusionmonitorapp.ui.dashboard.RoundedProgressBarView
+                    android:id="@+id/barCpu"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/multi_bar_height_game" />
+            </LinearLayout>
+
+            <!-- RAM -->
+            <LinearLayout
+                android:id="@+id/metricRam"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvRamLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/multi_pc_label_ram"
+                        android:textColor="@color/ny_ram"
+                        android:textSize="@dimen/multi_metric_label_text"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/tvRamDetail"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_marginRight="6dp"
+                        android:textColor="@color/ny_muted"
+                        android:textSize="@dimen/multi_metric_temp_text"
+                        android:visibility="gone"
+                        tools:text="12,8 GiB"
+                        tools:visibility="visible" />
+
+                    <TextView
+                        android:id="@+id/tvRamUsage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:includeFontPadding="false"
+                        android:minWidth="@dimen/multi_metric_value_min_width"
+                        android:text="@string/multi_pc_value_dash"
+                        android:textColor="@color/ny_text"
+                        android:textSize="@dimen/multi_metric_value_text"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <br.com.nyfari.fusionmonitorapp.ui.dashboard.RoundedProgressBarView
+                    android:id="@+id/barRam"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/multi_bar_height_game" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

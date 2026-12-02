@@ -81,6 +81,8 @@ data class SessionState(
     val desktopVersion: String? = null,
     val latestSnapshot: MetricsSnapshot? = null,
     val reconnectDelaySec: Int? = null,
+    val reconnectAttempt: Int = 0,
+    val lastMessageAtMs: Long? = null,
     val errorCode: String? = null,
     val errorMessage: String? = null,
     val serverDisabledHint: Boolean = false

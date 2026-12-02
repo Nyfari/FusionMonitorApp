@@ -17,12 +17,14 @@ import br.com.nyfari.fusionmonitorapp.protocol.PinSanitizer
 import br.com.nyfari.fusionmonitorapp.protocol.ProtocolConstants
 import br.com.nyfari.fusionmonitorapp.protocol.QrParseResult
 import br.com.nyfari.fusionmonitorapp.protocol.QrPayloadParser
+import br.com.nyfari.fusionmonitorapp.session.SessionRegistry
 import br.com.nyfari.fusionmonitorapp.storage.AndroidCredentialStore
 import br.com.nyfari.fusionmonitorapp.storage.AppPreferences
 import br.com.nyfari.fusionmonitorapp.storage.SavedPc
 import br.com.nyfari.fusionmonitorapp.transport.LanAddressValidator
 import br.com.nyfari.fusionmonitorapp.ui.common.WindowInsetsHelper
 import br.com.nyfari.fusionmonitorapp.ui.dashboard.DashboardActivity
+import br.com.nyfari.fusionmonitorapp.ui.multipc.MultiPcDashboardActivity
 import br.com.nyfari.fusionmonitorapp.ui.pairing.QrScannerActivity
 
 /**
@@ -63,6 +65,13 @@ class MainActivity : AppCompatActivity() {
 
         credentialStore = AndroidCredentialStore(this)
         appPreferences = AppPreferences(this)
+
+        if (savedInstanceState == null && !intent.getBooleanExtra(EXTRA_SKIP_AUTO_START, false)) {
+            if (tryLaunchDefaultStartScreen()) {
+                return
+            }
+        }
+
         mdnsClient = MdnsDiscoveryClient(this) { devices ->
             runOnUiThread {
                 discoveredList = devices
@@ -73,6 +82,12 @@ class MainActivity : AppCompatActivity() {
         binding.btnRefreshMdns.setOnClickListener {
             binding.tvMdnsStatus.text = "Atualizando…"
             mdnsClient.refresh()
+        }
+        binding.btnMainSettings.setOnClickListener {
+            showStartModeDialog()
+        }
+        binding.btnOpenMultiPc.setOnClickListener {
+            startActivity(MultiPcDashboardActivity.createIntent(this))
         }
         binding.btnScanQr.setOnClickListener {
             qrLauncher.launch(Intent(this, QrScannerActivity::class.java))
@@ -85,8 +100,10 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         WindowInsetsHelper.applyImmersiveSystemUi(this)
-        renderLists()
-        mdnsClient.start()
+        if (::mdnsClient.isInitialized) {
+            renderLists()
+            mdnsClient.start()
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -97,7 +114,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
-        mdnsClient.stop()
+        if (::mdnsClient.isInitialized) {
+            mdnsClient.stop()
+        }
         super.onPause()
     }
 
@@ -107,6 +126,10 @@ class MainActivity : AppCompatActivity() {
 
         binding.emptyWelcomeCard.visibility = if (savedPcs.isEmpty()) View.VISIBLE else View.GONE
         binding.tvSavedHeader.visibility = if (savedPcs.isEmpty()) View.GONE else View.VISIBLE
+        binding.btnOpenMultiPc.visibility = if (savedPcs.isNotEmpty()) View.VISIBLE else View.GONE
+        if (savedPcs.isNotEmpty()) {
+            binding.tvMultiPcActionSub.text = getString(R.string.multi_pc_open_action_sub, savedPcs.size)
+        }
 
         binding.savedPcsContainer.removeAllViews()
         val inflater = LayoutInflater.from(this)
@@ -293,6 +316,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openDashboardSaved(serverId: String) {
+        appPreferences.lastSinglePcServerId = serverId
         startActivity(DashboardActivity.createSavedPcIntent(this, serverId))
     }
 
@@ -303,9 +327,53 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Esquecer") { _, _ ->
                 credentialStore.remove(pc.serverId)
+                SessionRegistry.obtainPool(this, "1.0").removeAndRelease(pc.serverId)
                 Toast.makeText(this, "${pc.pcName} removido.", Toast.LENGTH_SHORT).show()
                 renderLists()
             }
+            .show()
+    }
+
+    private fun tryLaunchDefaultStartScreen(): Boolean {
+        val savedPcs = credentialStore.getAll()
+        if (savedPcs.isEmpty()) return false
+        return when (appPreferences.startScreenMode) {
+            AppPreferences.START_MODE_MULTI -> {
+                startActivity(MultiPcDashboardActivity.createIntent(this))
+                finish()
+                true
+            }
+            AppPreferences.START_MODE_SINGLE -> {
+                val targetId = appPreferences.lastSinglePcServerId
+                    ?.takeIf { id -> savedPcs.any { it.serverId == id } }
+                    ?: savedPcs.first().serverId
+                startActivity(DashboardActivity.createSavedPcIntent(this, targetId))
+                finish()
+                true
+            }
+            else -> false
+        }
+    }
+
+    private fun showStartModeDialog() {
+        val modes = arrayOf(
+            AppPreferences.START_MODE_LIST,
+            AppPreferences.START_MODE_SINGLE,
+            AppPreferences.START_MODE_MULTI
+        )
+        val labels = arrayOf(
+            getString(R.string.multi_pc_start_list),
+            getString(R.string.multi_pc_start_single),
+            getString(R.string.multi_pc_start_multi)
+        )
+        val currentIdx = modes.indexOf(appPreferences.startScreenMode).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.multi_pc_settings_default_start)
+            .setSingleChoiceItems(labels, currentIdx) { dialog, which ->
+                appPreferences.startScreenMode = modes[which]
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.multi_pc_settings_cancel, null)
             .show()
     }
 
@@ -315,5 +383,14 @@ class MainActivity : AppCompatActivity() {
             .setMessage(message)
             .setPositiveButton("Entendi", null)
             .show()
+    }
+
+    companion object {
+        private const val EXTRA_SKIP_AUTO_START = "extra_skip_auto_start"
+
+        fun createListIntent(context: android.content.Context): Intent =
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_SKIP_AUTO_START, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }

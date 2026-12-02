@@ -92,52 +92,92 @@ class SessionManager(
      */
     fun connect(target: SessionTarget) {
         scheduler.execute {
-            closeCurrentInternal(code = WebSocketCloseCodes.NORMAL, reason = "switching-target")
-            cancelAllTimers()
+            startConnectionInternal(target)
+        }
+    }
 
-            manualDisconnect = false
-            isAuthenticated = false
-            lastByeReason = null
-            reconnectAttempt = 0
-            consecutiveDisabledFailures = 0
-            activeTarget = target
-            activeSavedPc = (target as? SessionTarget.ReconnectSaved)?.pc
-            desiredIntervalMs = (target as? SessionTarget.ReconnectSaved)?.requestedIntervalMs
-
-            val validHosts = target.hosts
-                .mapNotNull { LanAddressValidator.normalizeHost(it) }
-                .filter { LanAddressValidator.isAllowedHost(it) }
-                .distinct()
-
-            if (validHosts.isEmpty()) {
-                updateState(
-                    SessionState(
-                        status = ConnectionStatus.ERROR,
-                        pcName = pcNameHintFor(target),
-                        errorCode = "INVALID_HOST",
-                        errorMessage = "Nenhum endereço de rede local válido informado."
-                    )
+    /**
+     * Garante que a sessão esteja conectada ou em tentativa ativa para o [target] salvo sem
+     * derrubar nem reiniciar uma conexão já estabelecida ou em andamento para o mesmo `serverId`.
+     */
+    fun ensureConnected(target: SessionTarget.ReconnectSaved) {
+        scheduler.execute {
+            val sameServer = activeSavedPc?.serverId == target.pc.serverId ||
+                currentState.serverId == target.pc.serverId
+            val isAliveOrTrying = !manualDisconnect && (
+                currentState.status == ConnectionStatus.ONLINE ||
+                    currentState.status == ConnectionStatus.CONNECTING ||
+                    currentState.status == ConnectionStatus.AUTHENTICATING ||
+                    currentState.status == ConnectionStatus.STALE ||
+                    currentState.status == ConnectionStatus.RECONNECTING
                 )
+
+            if (sameServer && isAliveOrTrying) {
+                activeSavedPc = target.pc
+                if (target.pc.pcName.isNotBlank() && currentState.pcName.isBlank()) {
+                    updateState(currentState.copy(pcName = target.pc.pcName))
+                }
                 return@execute
             }
 
-            candidateHosts = validHosts
-            hostAttemptErrors.clear()
-            currentHostIndex = 0
-            currentPort = target.port
-            currentPath = target.path
-            historyBuffer.clear()
-            logger.d(TAG, "Iniciando sessão: target=${target.javaClass.simpleName}, hosts=$validHosts, port=$currentPort, path=$currentPath")
+            startConnectionInternal(target)
+        }
+    }
 
+    private fun startConnectionInternal(target: SessionTarget) {
+        closeCurrentInternal(code = WebSocketCloseCodes.NORMAL, reason = "switching-target")
+        cancelAllTimers()
+
+        manualDisconnect = false
+        isAuthenticated = false
+        lastByeReason = null
+        reconnectAttempt = 0
+        consecutiveDisabledFailures = 0
+        activeTarget = target
+        activeSavedPc = (target as? SessionTarget.ReconnectSaved)?.pc
+        desiredIntervalMs = (target as? SessionTarget.ReconnectSaved)?.requestedIntervalMs
+
+        val validHosts = target.hosts
+            .mapNotNull { LanAddressValidator.normalizeHost(it) }
+            .filter { LanAddressValidator.isAllowedHost(it) }
+            .distinct()
+
+        val initialLastSeen = (target as? SessionTarget.ReconnectSaved)
+            ?.pc
+            ?.lastConnectedAtMs
+            ?.takeIf { it > 0L }
+
+        if (validHosts.isEmpty()) {
             updateState(
                 SessionState(
-                    status = ConnectionStatus.CONNECTING,
+                    status = ConnectionStatus.ERROR,
                     pcName = pcNameHintFor(target),
-                    serverId = expectedServerIdFor(target)
+                    serverId = expectedServerIdFor(target),
+                    lastMessageAtMs = initialLastSeen,
+                    errorCode = "INVALID_HOST",
+                    errorMessage = "Nenhum endereço de rede local válido informado."
                 )
             )
-            openNextHost()
+            return
         }
+
+        candidateHosts = validHosts
+        hostAttemptErrors.clear()
+        currentHostIndex = 0
+        currentPort = target.port
+        currentPath = target.path
+        historyBuffer.clear()
+        logger.d(TAG, "Iniciando sessão: target=${target.javaClass.simpleName}, hosts=$validHosts, port=$currentPort, path=$currentPath")
+
+        updateState(
+            SessionState(
+                status = ConnectionStatus.CONNECTING,
+                pcName = pcNameHintFor(target),
+                serverId = expectedServerIdFor(target),
+                lastMessageAtMs = initialLastSeen
+            )
+        )
+        openNextHost()
     }
 
     /**
@@ -247,9 +287,16 @@ class SessionManager(
     }
 
     /**
-     * Atualiza a lista de hosts quando a redescoberta mDNS encontra o mesmo `serverId` em novo IP/porta (§12.1).
+     * Atualiza a lista de hosts e, opcionalmente, o nome anunciado pelo mDNS quando a redescoberta
+     * encontra o mesmo `serverId` em novo IP/porta ou renomeado (§12.1), sem derrubar uma sessão online.
      */
-    fun updateDiscoveredEndpoint(serverId: String, hosts: List<String>, port: Int, path: String) {
+    fun updateDiscoveredEndpoint(
+        serverId: String,
+        hosts: List<String>,
+        port: Int,
+        path: String,
+        discoveredName: String? = null
+    ) {
         scheduler.execute {
             val saved = activeSavedPc ?: return@execute
             if (saved.serverId != serverId) return@execute
@@ -257,23 +304,36 @@ class SessionManager(
                 .mapNotNull { LanAddressValidator.normalizeHost(it) }
                 .filter { LanAddressValidator.isAllowedHost(it) }
                 .distinct()
-            if (valid.isEmpty()) return@execute
+            val cleanName = discoveredName?.trim().orEmpty()
+            val effectiveName = cleanName.ifEmpty { saved.pcName }
 
-            val mergedHosts = LinkedHashSet<String>().apply {
-                addAll(valid)
-                addAll(saved.orderedHosts())
-            }.toList()
+            val mergedHosts = if (valid.isNotEmpty()) {
+                LinkedHashSet<String>().apply {
+                    addAll(valid)
+                    addAll(saved.orderedHosts())
+                }.toList()
+            } else {
+                saved.orderedHosts()
+            }
 
             val updated = saved.copy(
-                lastHost = valid.first(),
-                lastPort = port,
-                path = path,
+                pcName = effectiveName,
+                lastHost = valid.firstOrNull() ?: saved.lastHost,
+                lastPort = if (port in 1..65535) port else saved.lastPort,
+                path = path.ifBlank { saved.path },
                 knownHosts = mergedHosts
             )
+            val nameChanged = cleanName.isNotEmpty() && cleanName != currentState.pcName
             activeSavedPc = updated
             credentialStore.save(updated)
 
-            if (currentState.status == ConnectionStatus.RECONNECTING || currentState.status == ConnectionStatus.STALE) {
+            if (nameChanged) {
+                updateState(currentState.copy(pcName = cleanName))
+            }
+
+            if (valid.isNotEmpty() &&
+                (currentState.status == ConnectionStatus.RECONNECTING || currentState.status == ConnectionStatus.STALE)
+            ) {
                 reconnectNow()
             }
         }
@@ -406,6 +466,7 @@ class SessionManager(
         }
 
         val compatibility = hello.checkCompatibility()
+        val nowMs = clock.nowMs()
         updateState(
             currentState.copy(
                 pcName = hello.machine.ifBlank { currentState.pcName },
@@ -413,7 +474,8 @@ class SessionManager(
                 desktopVersion = hello.appVersion.ifBlank { null },
                 compatibility = compatibility,
                 effectiveIntervalMs = hello.currentIntervalMs,
-                availableIntervalsMs = hello.intervalsMs.ifEmpty { currentState.availableIntervalsMs }
+                availableIntervalsMs = hello.intervalsMs.ifEmpty { currentState.availableIntervalsMs },
+                lastMessageAtMs = nowMs
             )
         )
 
@@ -509,6 +571,7 @@ class SessionManager(
             activeTarget = SessionTarget.ReconnectSaved(savedPc, savedPc.preferredIntervalMs)
         }
 
+        val nowMs = clock.nowMs()
         val intervals = authOk.intervalsMs.ifEmpty { currentState.availableIntervalsMs }
         updateState(
             currentState.copy(
@@ -520,6 +583,8 @@ class SessionManager(
                 effectiveIntervalMs = authOk.intervalMs,
                 availableIntervalsMs = intervals,
                 reconnectDelaySec = null,
+                reconnectAttempt = 0,
+                lastMessageAtMs = nowMs,
                 errorCode = null,
                 errorMessage = null,
                 serverDisabledHint = false
@@ -541,6 +606,7 @@ class SessionManager(
 
     private fun handleSnapshot(snapshotMsg: ServerMessage.Snapshot) {
         val effectiveMs = snapshotMsg.intervalMs
+        val nowMs = clock.nowMs()
         historyBuffer.push(snapshotMsg.data)
         resetStaleWatchdog(effectiveMs)
 
@@ -549,6 +615,8 @@ class SessionManager(
                 status = ConnectionStatus.ONLINE,
                 effectiveIntervalMs = effectiveMs,
                 latestSnapshot = snapshotMsg.data,
+                lastMessageAtMs = nowMs,
+                reconnectAttempt = 0,
                 errorCode = null,
                 errorMessage = null
             )
@@ -559,7 +627,7 @@ class SessionManager(
     }
 
     private fun handleIntervalUpdated(effectiveMs: Int) {
-        updateState(currentState.copy(effectiveIntervalMs = effectiveMs))
+        updateState(currentState.copy(effectiveIntervalMs = effectiveMs, lastMessageAtMs = clock.nowMs()))
         if (isAuthenticated) {
             resetStaleWatchdog(effectiveMs)
         }
@@ -568,9 +636,10 @@ class SessionManager(
     private fun handlePong(pong: ServerMessage.Pong) {
         pongTimeoutTask?.cancel()
         pongTimeoutTask = null
+        val nowMs = clock.nowMs()
         val sentTs = pong.clientTs
-        val rtt = if (sentTs != null) (clock.nowMs() - sentTs).coerceAtLeast(0L) else currentState.rttMs
-        updateState(currentState.copy(rttMs = rtt))
+        val rtt = if (sentTs != null) (nowMs - sentTs).coerceAtLeast(0L) else currentState.rttMs
+        updateState(currentState.copy(rttMs = rtt, lastMessageAtMs = nowMs))
     }
 
     private fun handleUnpaired(unpaired: ServerMessage.Unpaired) {
@@ -797,6 +866,7 @@ class SessionManager(
             currentState.copy(
                 status = ConnectionStatus.RECONNECTING,
                 reconnectDelaySec = displaySec,
+                reconnectAttempt = reconnectAttempt,
                 serverDisabledHint = disabledHint,
                 errorMessage = if (disabledHint) {
                     "Conexão desativada no PC."

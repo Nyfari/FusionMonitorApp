@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/ambientOverlay"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ny_ambient_bg"
+    android:clickable="true"
+    android:focusable="true"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/ambientInner"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingLeft="18dp"
+        android:paddingTop="14dp"
+        android:paddingRight="18dp"
+        android:paddingBottom="14dp">
+
+        <!-- Relógio principal -->
+        <TextView
+            android:id="@+id/tvAmbientClock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:textColor="@color/ny_ambient_clock"
+            android:textSize="88sp"
+            android:textStyle="bold"
+            tools:text="00:00" />
+
+        <!-- Estatísticas dos PCs monitorados (horizontal em paisagem, vertical em retrato) -->
+        <LinearLayout
+            android:id="@+id/ambientPcsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/ambientSlot1"
+                layout="@layout/view_multi_pc_ambient_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/ambientSlot2"
+                layout="@layout/view_multi_pc_ambient_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/ambientSlot3"
+                layout="@layout/view_multi_pc_ambient_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvAmbientHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/multi_pc_ambient_hint"
+            android:textColor="@color/ny_ambient_hint"
+            android:textSize="12sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dimensões base (Retrato — celular) substituindo clamp() do protótipo -->
+    <dimen name="multi_screen_pad_h">12dp</dimen>
+    <dimen name="multi_screen_pad_top">10dp</dimen>
+    <dimen name="multi_screen_pad_bottom">12dp</dimen>
+    <dimen name="multi_grid_gap">8dp</dimen>
+
+    <dimen name="multi_card_pad_h">12dp</dimen>
+    <dimen name="multi_card_pad_v">10dp</dimen>
+    <dimen name="multi_card_gap">8dp</dimen>
+    <dimen name="multi_body_gap">14dp</dimen>
+
+    <dimen name="multi_badge_size">30dp</dimen>
+    <dimen name="multi_badge_text">15sp</dimen>
+    <dimen name="multi_pc_name_text">16sp</dimen>
+    <dimen name="multi_hw_text">11sp</dimen>
+    <dimen name="multi_status_text">12sp</dimen>
+
+    <dimen name="multi_fps_big_text">46sp</dimen>
+    <dimen name="multi_fps_unit_text">12sp</dimen>
+    <dimen name="multi_fps_sub_value_text">17sp</dimen>
+    <dimen name="multi_fps_sub_label_text">10sp</dimen>
+
+    <dimen name="multi_metric_label_text">12sp</dimen>
+    <dimen name="multi_metric_temp_text">11sp</dimen>
+    <dimen name="multi_metric_value_text">20sp</dimen>
+    <dimen name="multi_metric_value_idle_text">26sp</dimen>
+    <dimen name="multi_metric_value_min_width">52dp</dimen>
+
+    <dimen name="multi_bar_height_game">8dp</dimen>
+    <dimen name="multi_bar_height_idle">11dp</dimen>
+</resources>

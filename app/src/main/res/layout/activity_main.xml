@@ -39,6 +39,8 @@
             android:id="@+id/btnRefreshMdns"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginRight="8dp"
             android:background="@drawable/bg_chip"
             android:gravity="center"
             android:paddingLeft="14dp"
@@ -47,6 +49,17 @@
             android:textColor="@color/ny_text"
             android:textSize="13sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnMainSettings"
+            android:layout_width="36dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_chip"
+            android:contentDescription="@string/multi_pc_cd_settings"
+            android:gravity="center"
+            android:text="⚙"
+            android:textColor="@color/ny_text"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <!-- Conteúdo rolável: Meus PCs + Descobertos na LAN -->
@@ -97,6 +110,59 @@
                     android:text="1. No PC, abra o NyFusion Monitor → botão MOBILE (ou bandeja → Conectar celular).\n2. Escaneie o QR Code ou escolha seu PC abaixo e digite o PIN de 6 dígitos.\n3. Certifique-se de que ambos estão na mesma rede Wi-Fi privada."
                     android:textColor="@color/ny_muted"
                     android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Ação rápida para abrir monitoramento simultâneo de até 3 PCs -->
+            <LinearLayout
+                android:id="@+id/btnOpenMultiPc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="16dp"
+                android:paddingTop="12dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/multi_pc_open_action"
+                        android:textColor="@color/ny_text"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvMultiPcActionSub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/ny_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_chip_active"
+                    android:gravity="center"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:text="@string/multi_pc_switch_chip"
+                    android:textColor="@color/ny_fps"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- Seção PCs Salvos -->

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="40dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <View
+        android:id="@+id/statusDotOverall"
+        android:layout_width="10dp"
+        android:layout_height="10dp"
+        android:background="@drawable/bg_dot_offline" />
+
+    <TextView
+        android:id="@+id/tvMultiTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginLeft="10dp"
+        android:maxLines="1"
+        android:text="@string/multi_pc_title"
+        android:textColor="@color/ny_text"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvMultiCount"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginLeft="10dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginRight="8dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/ny_muted"
+        android:textSize="13sp"
+        tools:text="2 online · 1 offline" />
+
+    <TextView
+        android:id="@+id/btnSlotCount"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginRight="8dp"
+        android:background="@drawable/bg_chip"
+        android:contentDescription="@string/multi_pc_cd_slot_toggle"
+        android:gravity="center"
+        android:minHeight="32dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:textColor="@color/ny_text"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        tools:text="▦ 3 PCs" />
+
+    <TextView
+        android:id="@+id/btnMultiSettings"
+        android:layout_width="36dp"
+        android:layout_height="32dp"
+        android:background="@drawable/bg_chip"
+        android:contentDescription="@string/multi_pc_cd_settings"
+        android:gravity="center"
+        android:text="⚙"
+        android:textColor="@color/ny_text"
+        android:textSize="14sp" />
+</LinearLayout>

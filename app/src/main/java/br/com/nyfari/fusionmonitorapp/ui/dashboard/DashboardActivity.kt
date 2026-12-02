@@ -21,6 +21,7 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import br.com.nyfari.fusionmonitorapp.MainActivity
 import br.com.nyfari.fusionmonitorapp.R
 import br.com.nyfari.fusionmonitorapp.databinding.ActivityDashboardBinding
 import br.com.nyfari.fusionmonitorapp.databinding.DialogDashboardSettingsBinding
@@ -31,6 +32,7 @@ import br.com.nyfari.fusionmonitorapp.protocol.MetricsSnapshot
 import br.com.nyfari.fusionmonitorapp.protocol.ProtocolConstants
 import br.com.nyfari.fusionmonitorapp.protocol.VersionCompatibility
 import br.com.nyfari.fusionmonitorapp.session.ConnectionStatus
+import br.com.nyfari.fusionmonitorapp.session.MultiPcSessionPool
 import br.com.nyfari.fusionmonitorapp.session.SessionManager
 import br.com.nyfari.fusionmonitorapp.session.SessionObserver
 import br.com.nyfari.fusionmonitorapp.session.SessionRegistry
@@ -39,6 +41,7 @@ import br.com.nyfari.fusionmonitorapp.session.SessionTarget
 import br.com.nyfari.fusionmonitorapp.storage.AndroidCredentialStore
 import br.com.nyfari.fusionmonitorapp.storage.AppPreferences
 import br.com.nyfari.fusionmonitorapp.ui.common.WindowInsetsHelper
+import br.com.nyfari.fusionmonitorapp.ui.multipc.MultiPcDashboardActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -59,7 +62,9 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
     private lateinit var binding: ActivityDashboardBinding
     private lateinit var credentialStore: AndroidCredentialStore
     private lateinit var appPreferences: AppPreferences
+    private lateinit var sessionPool: MultiPcSessionPool
     private lateinit var sessionManager: SessionManager
+    private var usingPoolSession: Boolean = false
     private var mdnsFallbackClient: MdnsDiscoveryClient? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -135,7 +140,18 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
 
         credentialStore = AndroidCredentialStore(this)
         appPreferences = AppPreferences(this)
-        sessionManager = SessionRegistry.obtain(this, resolveVersionName())
+        val versionName = resolveVersionName()
+        sessionPool = SessionRegistry.obtainPool(this, versionName)
+
+        val initialServerId = savedInstanceState?.getString(STATE_SERVER_ID)
+            ?: intent.getStringExtra(EXTRA_SERVER_ID)?.takeIf { intent.getStringExtra(EXTRA_MODE) == MODE_SAVED }
+        if (!initialServerId.isNullOrBlank()) {
+            usingPoolSession = true
+            sessionManager = SessionRegistry.obtainForServer(this, initialServerId, versionName)
+        } else {
+            usingPoolSession = false
+            sessionManager = SessionRegistry.obtain(this, versionName)
+        }
 
         configureStaticStyles()
         configureListeners()
@@ -157,27 +173,33 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
 
     override fun onStart() {
         super.onStart()
-        sessionManager.addObserver(this)
-        registerWifiReceiver()
-        mainHandler.post(ambientClockTick)
-        mainHandler.postDelayed(burnInTick, BURN_IN_SHIFT_INTERVAL_MS)
+        sessionPool.acquireLease(LEASE_OWNER_ID)
 
         if (pausedInBackground) {
             pausedInBackground = false
             val sid = activeServerIdForResume ?: sessionManager.currentState.serverId
             val saved = sid?.let { credentialStore.getByServerId(it) }
-            if (sessionManager.currentState.status == ConnectionStatus.ONLINE) {
+            if (saved != null) {
+                usingPoolSession = true
+                sessionManager = sessionPool.ensureConnected(
+                    pc = saved,
+                    requestedIntervalMs = resolvePreferredInterval(saved.preferredIntervalMs)
+                )
+            } else if (sessionManager.currentState.status == ConnectionStatus.ONLINE) {
                 // Conexão ainda ativa: solicita snapshot imediato (§12.10)
                 sessionManager.requestSnapshot()
-            } else if (saved != null) {
-                sessionManager.connect(
-                    SessionTarget.ReconnectSaved(
-                        pc = saved,
-                        requestedIntervalMs = resolvePreferredInterval(saved.preferredIntervalMs)
-                    )
-                )
             }
+        } else if (usingPoolSession && sessionManager.currentState.status == ConnectionStatus.ONLINE) {
+            sessionManager.requestSnapshot()
         }
+
+        binding.header.btnOpenMultiPc.visibility =
+            if (credentialStore.getAll().isNotEmpty()) View.VISIBLE else View.GONE
+
+        sessionManager.addObserver(this)
+        registerWifiReceiver()
+        mainHandler.post(ambientClockTick)
+        mainHandler.postDelayed(burnInTick, BURN_IN_SHIFT_INTERVAL_MS)
     }
 
     override fun onResume() {
@@ -199,15 +221,16 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
         stopMdnsFallback()
         sessionManager.removeObserver(this)
 
-        // Só desconecta em background real; em rotação de tela mantém o socket vivo!
+        // Só libera lease / desconecta fora de rotação; alternar para Multi-PC mantém sessões vivas
         if (!isChangingConfigurations) {
             activeServerIdForResume = sessionManager.currentState.serverId ?: activeServerIdForResume
-            if (isFinishing) {
-                sessionManager.disconnect()
-            } else {
+            if (!isFinishing) {
                 pausedInBackground = true
+            }
+            if (!usingPoolSession) {
                 sessionManager.disconnect()
             }
+            sessionPool.releaseLease(LEASE_OWNER_ID)
         }
         super.onStop()
     }
@@ -243,6 +266,9 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
     }
 
     private fun configureListeners() {
+        binding.header.btnOpenMultiPc.setOnClickListener {
+            startActivity(MultiPcDashboardActivity.createIntent(this))
+        }
         binding.header.btnIntervalChip.setOnClickListener { showSettingsDialog() }
         binding.header.btnSettings.setOnClickListener { showSettingsDialog() }
         binding.header.btnBannerAction.setOnClickListener {
@@ -268,11 +294,11 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
                     return
                 }
                 activeServerIdForResume = saved.serverId
-                sessionManager.connect(
-                    SessionTarget.ReconnectSaved(
-                        pc = saved,
-                        requestedIntervalMs = resolvePreferredInterval(saved.preferredIntervalMs)
-                    )
+                appPreferences.lastSinglePcServerId = saved.serverId
+                usingPoolSession = true
+                sessionManager = sessionPool.ensureConnected(
+                    pc = saved,
+                    requestedIntervalMs = resolvePreferredInterval(saved.preferredIntervalMs)
                 )
             }
 
@@ -327,6 +353,12 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
     private fun renderSessionState(state: SessionState) {
         if (state.serverId != null) {
             activeServerIdForResume = state.serverId
+            appPreferences.lastSinglePcServerId = state.serverId
+            if (!usingPoolSession && state.status == ConnectionStatus.ONLINE) {
+                SessionRegistry.promotePairingSession(this, state.serverId, sessionManager, resolveVersionName())
+                usingPoolSession = true
+                binding.header.btnOpenMultiPc.visibility = View.VISIBLE
+            }
         }
 
         binding.header.tvPcName.text = state.pcName.ifBlank { "PC" }
@@ -355,6 +387,10 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
         }
 
         if (state.status == ConnectionStatus.UNPAIRED) {
+            val sid = state.serverId ?: activeServerIdForResume
+            if (usingPoolSession && !sid.isNullOrBlank()) {
+                sessionPool.removeAndRelease(sid)
+            }
             Toast.makeText(this, "PC esquecido com sucesso.", Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -802,6 +838,39 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
             dlgBinding.intervalChipsRow.addView(chip)
         }
 
+        // Tela padrão ao abrir o app (Lista de PCs / 1 PC / Multi-PC)
+        val startOptions = listOf(
+            AppPreferences.START_MODE_LIST to getString(R.string.multi_pc_start_list),
+            AppPreferences.START_MODE_SINGLE to getString(R.string.multi_pc_start_single),
+            AppPreferences.START_MODE_MULTI to getString(R.string.multi_pc_start_multi)
+        )
+        val activeStartMode = appPreferences.startScreenMode
+        dlgBinding.startModeChipsRow.removeAllViews()
+        for ((modeKey, label) in startOptions) {
+            val isActive = modeKey == activeStartMode
+            val chip = TextView(this).apply {
+                text = label
+                gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@DashboardActivity,
+                        if (isActive) R.color.ny_fps else R.color.ny_text
+                    )
+                )
+                setBackgroundResource(if (isActive) R.drawable.bg_chip_active else R.drawable.bg_chip)
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+                val lp = LinearLayout.LayoutParams(0, dp(34), 1f)
+                lp.rightMargin = dp(6)
+                layoutParams = lp
+                setOnClickListener {
+                    appPreferences.startScreenMode = modeKey
+                    dialog.dismiss()
+                }
+            }
+            dlgBinding.startModeChipsRow.addView(chip)
+        }
+
         dlgBinding.swKeepScreenOn.setOnCheckedChangeListener { _, checked ->
             appPreferences.keepScreenOn = checked
             applyKeepScreenOn()
@@ -818,7 +887,7 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
         }
         dlgBinding.btnSwitchPc.setOnClickListener {
             dialog.dismiss()
-            sessionManager.disconnect()
+            startActivity(MainActivity.createListIntent(this))
             finish()
         }
         dlgBinding.btnUnpairPc.setOnClickListener {
@@ -884,7 +953,8 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
                     serverId = match.serverId,
                     hosts = match.hosts,
                     port = match.port,
-                    path = match.path
+                    path = match.path,
+                    discoveredName = match.name
                 )
             }
         }.also { it.start() }
@@ -982,6 +1052,7 @@ class DashboardActivity : AppCompatActivity(), SessionObserver {
     }
 
     companion object {
+        private const val LEASE_OWNER_ID = "single_pc_dashboard"
         private const val AMBIENT_IDLE_TIMEOUT_MS = 120_000L
         private const val BURN_IN_SHIFT_INTERVAL_MS = 60_000L
         private const val STATE_SERVER_ID = "state_server_id"

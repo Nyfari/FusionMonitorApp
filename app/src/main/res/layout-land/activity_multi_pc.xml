@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/multiRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ny_bg">
+
+    <!-- Paisagem: uma coluna por PC -->
+    <LinearLayout
+        android:id="@+id/multiContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/multi_screen_pad_h"
+        android:paddingTop="@dimen/multi_screen_pad_top"
+        android:paddingRight="@dimen/multi_screen_pad_h"
+        android:paddingBottom="@dimen/multi_screen_pad_bottom">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_multi_pc_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <LinearLayout
+            android:id="@+id/multiGrid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/multi_grid_gap"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <include
+                android:id="@+id/cardSlot1"
+                layout="@layout/view_multi_pc_card"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/cardSlot2"
+                layout="@layout/view_multi_pc_card"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/multi_grid_gap"
+                android:layout_marginLeft="@dimen/multi_grid_gap"
+                android:layout_weight="1"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/cardSlot3"
+                layout="@layout/view_multi_pc_card"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/multi_grid_gap"
+                android:layout_marginLeft="@dimen/multi_grid_gap"
+                android:layout_weight="1"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/emptyStateBox"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/multi_grid_gap"
+            android:layout_weight="1"
+            android:background="@drawable/bg_card"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvEmptyMulti"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/multi_pc_empty_message"
+                android:textColor="@color/ny_muted"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/btnBackToList"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_btn_primary"
+                android:gravity="center"
+                android:paddingLeft="20dp"
+                android:paddingRight="20dp"
+                android:text="@string/multi_pc_btn_back_to_list"
+                android:textColor="@color/ny_bg"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <include
+        android:id="@+id/ambient"
+        layout="@layout/view_multi_pc_ambient_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>
