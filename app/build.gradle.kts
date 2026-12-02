@@ -14,8 +14,8 @@ android {
         applicationId = "br.com.nyfari.fusionmonitorapp"
         minSdk = 17
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 12
+        versionName = "0.12.0-Alpha"
 
         // Necessário para evitar o limite de 64k métodos no Android 4.2 (Dalvik)
         multiDexEnabled = true
