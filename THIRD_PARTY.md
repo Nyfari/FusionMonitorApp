@@ -32,3 +32,10 @@ to enumerate the resolved release dependency graph. Preserve applicable
 copyright, license and NOTICE text in the distribution and ensure corresponding
 source availability where required. Apache-2.0 components can generally be used
 with GPLv3; that does not remove their notice obligations.
+
+## Bundled fonts
+
+Manrope and Oxanium font files are included in app/src/main/assets/fonts.
+Verify the exact font revisions and retain their applicable SIL Open Font
+License notices before distributing APKs. Do not assume the app's GPL license
+replaces those terms.
