@@ -198,3 +198,18 @@ A camada de domínio, protocolo, descoberta, transporte, sessão e lógica de ap
 - **[docs/especificacao-ui-visual.md](docs/especificacao-ui-visual.md)** — Direção visual *Dark Hardware Telemetry*, paleta de tokens, restrições da API 17 e inventário de telas.
 - **[docs/nyfusion-mobile.html](docs/nyfusion-mobile.html)** — Protótipo HTML/CSS de referência visual para Retrato, Paisagem e Multi-PC.
 - **[docs/plano-desenvolvimento.md](docs/plano-desenvolvimento.md)** — Planejamento original por fases e histórico de entregas.
+
+---
+
+## Licença
+
+Copyright © 2026 Nyfari
+
+Este projeto é licenciado sob a **GNU General Public License v3.0 (GPL-3.0)**, nos mesmos termos do `fusion-monitor-cpp`.
+
+Você pode usar, estudar, modificar e redistribuir este software, desde que:
+- O código-fonte permaneça aberto;
+- As obras derivadas também sejam licenciadas sob **GPL-3.0**;
+- Os devidos créditos sejam mantidos ao projeto original e à **Nyfari**.
+
+Consulte o arquivo **[LICENSE](LICENSE)** para o texto completo da licença.
