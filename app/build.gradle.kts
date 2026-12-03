@@ -52,7 +52,7 @@ dependencies {
     //noinspection NewerVersionAvailable
     implementation("androidx.core:core-ktx:1.12.0")
     //noinspection NewerVersionAvailable
-    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
     //noinspection NewerVersionAvailable
     implementation("com.google.android.material:material:1.10.0")
 
