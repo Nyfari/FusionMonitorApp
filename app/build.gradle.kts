@@ -72,7 +72,7 @@ dependencies {
     testImplementation(libs.junit)
     // Implementação pura de org.json para testes locais na JVM (no APK usa a nativa do Android)
     //noinspection NewerVersionAvailable
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }
