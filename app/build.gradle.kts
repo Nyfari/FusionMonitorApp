@@ -63,7 +63,7 @@ dependencies {
     //noinspection NewerVersionAvailable
     implementation("org.jmdns:jmdns:3.5.7")
     //noinspection NewerVersionAvailable
-    implementation("com.google.zxing:core:3.3.3")
+    implementation("com.google.zxing:core:3.5.4")
 
     // Suporte ao Multidex para API inferior a 21
     //noinspection UseTomlInstead
