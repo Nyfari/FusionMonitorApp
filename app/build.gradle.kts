@@ -61,7 +61,7 @@ dependencies {
     //noinspection NewerVersionAvailable
     implementation("com.squareup.okhttp3:okhttp:3.12.13")
     //noinspection NewerVersionAvailable
-    implementation("org.jmdns:jmdns:3.5.7")
+    implementation("org.jmdns:jmdns:3.6.5")
     //noinspection NewerVersionAvailable
     implementation("com.google.zxing:core:3.3.3")
 
